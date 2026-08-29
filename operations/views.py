@@ -174,7 +174,7 @@ def assign_load(request):
         form.fields['vehicle'].queryset = Vehicle.objects.filter(manager=request.user, status__iexact='Available')
     if 'driver' in form.fields:
         # Assuming the trip links to User. Adjust 'managed_drivers__manager' based on your DriverProfile related_name
-        form.fields['driver'].queryset = User.objects.filter(role='DRIVER', driverprofile__manager=request.user)
+        form.fields['driver'].queryset = DriverProfile.objects.filter(user__role='DRIVER', manager=request.user)
 
     if request.method == 'POST' and form.is_valid():
         trip = form.save(commit=False)

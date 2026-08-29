@@ -81,7 +81,7 @@
                 <button class="btn btn-light border btn-sm rounded-3 px-2 py-1" id="sidebarToggle" title="Toggle Sidebar">
                     <i class="bi bi-list fs-5"></i>
                 </button>
-                <span class="fw-semibold text-secondary small">Customer Account: <strong class="text-dark">Phoenix Parivahan</strong></span>
+                <span class="fw-semibold text-secondary small">Fleet Owner<strong class="text-dark">{{user.username|title}}</strong></span>
             </div>
             
             <div class="d-flex align-items-center gap-4">
@@ -90,7 +90,7 @@
                 <div class="vr"></div>
                 <div class="d-flex align-items-center gap-2">
                     <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=0D8ABC&color=fff" class="rounded-circle" width="32" alt="Avatar">
-                    <span class="small fw-bold text-dark">{{ user.username|title }}</span>
+                    <span class="small fw-bold text-dark">{{ user.first_name|title }}</span>
                 </div>
                 <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">Sign Out</a>
             </div>

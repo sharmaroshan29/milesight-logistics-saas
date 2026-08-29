@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Bootstrap bg-primary rounded background -->
+  <rect width="24" height="24" rx="4" fill="#0d6efd" />
+  <!-- Bootstrap bi-box-seam-fill icon in white -->
+  <g transform="translate(4, 4)">
+    <path fill="#ffffff" fill-rule="evenodd" d="M15.528 2.973a.75.75 0 0 1 .472.696v8.662a.75.75 0 0 1-.472.696l-7.25 2.9a.75.75 0 0 1-.556 0l-7.25-2.9A.75.75 0 0 1 0 12.331V3.669a.75.75 0 0 1 .471-.696L7.443.184l.01-.003.268-.108a.75.75 0 0 1 .558 0l.269.108.01.003zM10.404 2 4.25 4.461 1.846 3.5 8 1.039zm-4.646 2.9V14.59l4.5-1.8V5.692zM6.862 1.48 13.75 4.24l-2.404.961L5.192 2.741zM14.5 5.692v7.098l-4.5 1.8V7.492z"/>
+  </g>
+</svg>

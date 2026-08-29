@@ -24,7 +24,7 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECRET_KEY = 'django-insecure-$^fewg5we47=(@+0)g(fi29-0e6n9%v@40)fj=d00x%0d$=+r$'
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'my-own-personal-key')
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-debug-personal-345kjlm-87hyhj-dgshrk')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'

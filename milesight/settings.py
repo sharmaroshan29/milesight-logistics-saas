@@ -23,12 +23,13 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-$^fewg5we47=(@+0)g(fi29-0e6n9%v@40)fj=d00x%0d$=+r$'
+# SECRET_KEY = 'django-insecure-$^fewg5we47=(@+0)g(fi29-0e6n9%v@40)fj=d00x%0d$=+r$'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'my-own-personal-key')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
 
 
 # Application definition

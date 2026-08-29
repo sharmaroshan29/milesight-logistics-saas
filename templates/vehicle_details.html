@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Directory | MileSight</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { 
+            background-color: #f8f9fc; 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+        }
+        .saas-card {
+            border: 1px solid rgba(0,0,0,0.05);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            background: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-5 px-4 px-md-5" style="max-width: 1400px;">
+        
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <div>
+                <h3 class="fw-bolder text-dark mb-1">Fleet Directory</h3>
+                <p class="text-muted small mb-0">Register and monitor your active commercial vehicles.</p>
+            </div>
+            <a href="{% url 'manager_dashboard' %}" class="btn btn-white border shadow-sm rounded-pill px-4 fw-medium text-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+            </a>
+        </div>
+
+        <!-- Pop-up Messages -->
+        {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-success alert-dismissible fade show border-start border-success border-4 shadow-sm bg-white rounded-3 mb-4" role="alert">
+                <i class="bi bi-check-circle-fill text-success me-2"></i>
+                <span class="fw-medium text-dark">{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="row g-4">
+            
+            <!-- LEFT COLUMN: Register Vehicle Form -->
+            <div class="col-lg-4">
+                <div class="saas-card p-4 p-md-4 h-100">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex justify-content-center align-items-center me-3" style="width: 48px; height: 48px;">
+                            <i class="bi bi-truck fs-5"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-0">Register New Asset</h5>
+                    </div>
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-secondary small mb-1" style="letter-spacing: 0.5px;">{{ field.label|upper }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                                <div class="text-danger small mt-1 fw-medium"><i class="bi bi-exclamation-circle me-1"></i>{{ field.errors|striptags }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-dark w-100 py-3 fw-semibold rounded-3 mt-3 shadow-sm">
+                            Save Vehicle to Fleet
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Existing Vehicles List -->
+            <div class="col-lg-8">
+                <div class="saas-card overflow-hidden h-100">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 border-0">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th class="ps-4 py-3 text-secondary small fw-semibold border-0" style="letter-spacing: 0.5px;">REGISTRATION & TYPE</th>
+                                    <th class="py-3 text-secondary small fw-semibold border-0" style="letter-spacing: 0.5px;">ODOMETER</th>
+                                    <th class="py-3 text-secondary small fw-semibold border-0" style="letter-spacing: 0.5px;">CAPACITY</th>
+                                    <th class="pe-4 py-3 text-end text-secondary small fw-semibold border-0" style="letter-spacing: 0.5px;">STATUS</th>
+                                </tr>
+                            </thead>
+                            <tbody class="border-top-0">
+                                {% for v in vehicles %}
+                                <tr>
+                                    <td class="ps-4 py-3 border-bottom border-light">
+                                        <div class="fw-bold text-dark fs-6">{{ v.registration_number }}</div>
+                                        <div class="text-muted small">{{ v.vehicle_type }}</div>
+                                    </td>
+                                    <td class="py-3 border-bottom border-light text-secondary fw-medium">
+                                        {{ v.current_odometer }} km
+                                    </td>
+                                    <td class="py-3 border-bottom border-light text-secondary fw-medium">
+                                        {{ v.capacity }} Tons
+                                    </td>
+                                    <td class="pe-4 py-3 border-bottom border-light text-end">
+                                        <span class="badge {% if v.status|lower == 'available' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-warning-subtle text-warning border border-warning-subtle{% endif %} px-3 py-2 rounded-pill fw-semibold">
+                                            {{ v.status|upper }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="4" class="text-center py-5 text-muted">
+                                        <i class="bi bi-truck fs-1 d-block mb-3 text-light"></i>
+                                        <p class="mb-0 fw-medium">No vehicles registered in the fleet yet.</p>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

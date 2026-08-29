@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MileSight | Driver Portal</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; padding-bottom: 40px; }
+        .saas-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.04); }
+        .route-line { border-left: 2px dashed #CBD5E1; margin-left: 11px; padding-left: 20px; padding-bottom: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<!-- Clean Top Navigation -->
+<nav class="navbar bg-white border-bottom border-light px-4 py-3 shadow-sm mb-4">
+    <div class="d-flex align-items-center gap-2">
+        <div class="bg-dark text-white rounded p-2"><i class="bi bi-box-seam-fill"></i></div>
+        <span class="fw-bold tracking-tight text-dark">MileSight Driver</span>
+    </div>
+    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">Sign Out</a>
+</nav>
+
+<div class="container px-3" style="max-width: 600px;">
+    <div class="mb-4">
+        <span class="text-muted small fw-semibold text-uppercase">Active Portal</span>
+        <h4 class="fw-bold text-dark mb-0">Hello, {{ user.get_full_name|default:user.username }}</h4>
+    </div>
+    {% if active_trip %}
+    <!-- Active Trip Card -->
+    <div class="saas-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill fw-semibold"><i class="bi bi-truck me-1"></i> {{ active_trip.get_status_display }}</span>
+            <span class="text-muted small fw-bold">{{ active_trip.vehicle.registration_number }}</span>
+        </div>
+
+        <div class="route-line position-relative">
+            <i class="bi bi-circle-fill text-primary position-absolute" style="left: -5.5px; top: 0; font-size: 8px;"></i>
+            <span class="text-muted small text-uppercase fw-semibold">Origin</span>
+            <h5 class="fw-bold text-dark mb-0">{{ active_trip.origin }}</h5>
+        </div>
+        <div class="position-relative">
+            <i class="bi bi-geo-alt-fill text-danger position-absolute" style="left: -6.5px; top: 0; font-size: 12px;"></i>
+            <span class="text-muted small text-uppercase fw-semibold ms-4">Destination</span>
+            <h5 class="fw-bold text-dark mb-0 ms-4">{{ active_trip.destination }}</h5>
+        </div>
+    </div>
+    {% if messages %}
+        <div class="mt-4 mb-3">
+            {% for message in messages %}
+            <div class="alert alert-dismissible fade show bg-white border-0 border-start border-success border-4 shadow-sm rounded-3 d-flex align-items-center py-3 pe-4" role="alert">            
+            <!-- Icon Container -->
+            <div class="d-flex align-items-center text-success me-3 ps-2">
+                <i class="bi bi-check-circle-fill fs-4"></i>
+            </div>
+            <div class="text-dark fw-semibold" style="letter-spacing: 0.3px;">
+                {{ message }}
+            </div>            
+            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>            
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <div class="mt-5">
+    <h5 class="fw-bold text-dark mb-3">Recent Expenses</h5>
+    
+    <div class="table-responsive bg-white rounded-4 shadow-sm border-0">
+        <table class="table table-hover mb-0 align-middle">
+            <thead class="table-light text-muted small fw-semibold" style="letter-spacing: 0.5px;">
+                <tr>
+                    <th class="ps-4 py-3 border-0">DATE</th>
+                    <th class="py-3 border-0">ROUTE</th>
+                    <th class="py-3 border-0">CATEGORY</th>
+                    <th class="text-end pe-4 py-3 border-0">AMOUNT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in recent_expenses %}
+                <tr>
+                    <td class="ps-4 py-3 text-secondary small">{{ expense.logged_at|date:"M d, h:i A" }}</td>
+                    <td class="py-3 fw-medium text-dark small">{{ expense.trip.origin }} <i class="bi bi-arrow-right text-muted mx-1"></i> {{ expense.trip.destination }}</td>
+                    <td class="py-3">
+                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle rounded-pill px-2 py-1 fw-medium">
+                            {{ expense.category }}
+                        </span>
+                    </td>
+                    <td class="text-end pe-4 py-3 fw-bold text-dark">₹ {{ expense.amount }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted small">
+                        <i class="bi bi-receipt fs-3 d-block mb-2 text-light"></i>
+                        No expenses logged yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+    <!-- Action Center -->
+    <div class="d-grid gap-3">
+        <a href="{% url 'log_expense' active_trip.id %}" class="btn btn-dark btn-lg rounded-3 py-3 text-decoration-none fw-semibold shadow-sm">
+            <i class="bi bi-receipt me-2"></i> Log Highway Expense
+        </a>
+        <a href="{% url 'complete_trip' active_trip.id %}" class="btn btn-outline-success btn-lg rounded-3 py-3 text-decoration-none fw-semibold">
+            <i class="bi bi-check-circle-fill me-2"></i> Complete Trip
+        </a>
+    </div>
+
+    {% else %}
+    <!-- No Active Trip State -->
+    <div class="saas-card p-5 text-center mt-5">
+        <i class="bi bi-inbox fs-1 text-muted mb-3 d-block"></i>
+        <h5 class="fw-bold text-dark">No Active Dispatches</h5>
+        <p class="text-muted small mb-0">You are currently standing by. Your manager will assign your next run shortly.</p>
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>

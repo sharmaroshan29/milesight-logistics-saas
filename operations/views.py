@@ -1,0 +1,246 @@
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth import logout, login
+from django.contrib.auth.views import LoginView
+from django.contrib.auth.decorators import login_required
+from django.db.models import Sum, Prefetch, Count, F, Value, DecimalField
+from .models import Trip, Vehicle, Expense, DriverProfile
+from django.core.exceptions import ObjectDoesNotExist
+from .forms import ExpenseForm, VehicleRegistrationForm, TripAssignmentForm, ManagerDriverCreateForm, BusinessSignUpForm
+from django.db.models.functions import Coalesce
+from django.contrib import messages
+from django.contrib.auth import get_user_model
+import json
+
+User = get_user_model()
+
+class RoleBasedLoginView(LoginView):
+    template_name = 'login.html'
+
+    def get_success_url(self):
+        user = self.request.user
+        if user.role == 'MANAGER':
+            return '/manager/'
+        elif user.role == 'DRIVER':
+            return '/driver/'
+        return '/'
+
+def custom_logout(request):
+    logout(request)
+    return redirect('login')
+
+@login_required
+def manager_dashboard(request):
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    # READ: Fetch only this manager's completed trips
+    completed_trips = Trip.objects.filter(status__iexact='completed', manager=request.user)
+    
+    total_revenue = completed_trips.aggregate(Sum('freight_revenue'))['freight_revenue__sum'] or 0
+    total_expenses = Expense.objects.filter(trip__in=completed_trips).aggregate(Sum('amount'))['amount__sum'] or 0
+    net_margin = total_revenue - total_expenses
+    
+    total_distance = 0
+    for trip in completed_trips:
+        if trip.start_odometer and trip.end_odometer and trip.end_odometer > trip.start_odometer:
+            total_distance += (trip.end_odometer - trip.start_odometer)
+            
+    if total_distance > 0:
+        cpk = round(total_expenses / total_distance, 2)
+    else:
+        cpk = 0.00
+        
+    # READ: Count only this manager's vehicles
+    total_vehicles = Vehicle.objects.filter(manager=request.user).count()
+    active_vehicles = Vehicle.objects.filter(status__in=['IN_TRANSIT', 'ACTIVE', 'In Transit', 'Active'], manager=request.user).count()
+    
+    # READ: Fetch only this manager's active trips
+    active_trips = Trip.objects.filter(manager=request.user).exclude(status__iexact='completed').order_by('-created_at')
+
+    context = {
+        'net_margin': net_margin,
+        'total_revenue': total_revenue,
+        'cpk': cpk,
+        'total_vehicles': total_vehicles,
+        'active_vehicles': active_vehicles,
+        'active_trips': active_trips,
+    }
+    
+    return render(request, 'manager_dashboard.html', context)
+
+
+@login_required
+def driver_dashboard(request):
+    if request.user.role != 'DRIVER':
+        return redirect('manager_dashboard')
+    try:
+        driver_profile = request.user.driverprofile
+        active_trip = Trip.objects.filter(driver=driver_profile, status='ACTIVE').first()
+    except ObjectDoesNotExist:
+        active_trip = None
+
+    recent_expenses = Expense.objects.filter(
+        trip__driver=request.user.driverprofile
+    ).order_by('-logged_at')[:10]
+
+    context = {
+        'active_trip': active_trip,
+        'recent_expenses': recent_expenses
+    }
+    return render(request, 'driver_dashboard.html', context=context)
+
+
+@login_required
+def log_expense(request, trip_id):
+    if request.user.role != 'DRIVER':
+        return redirect('manager_dashboard')
+        
+    trip = get_object_or_404(Trip, id=trip_id, driver=request.user.driverprofile)
+    
+    if request.method == 'POST':
+        form = ExpenseForm(request.POST, request.FILES)
+        if form.is_valid():
+            expense = form.save(commit=False)
+            expense.trip = trip 
+            expense.save()
+            messages.success(request, f"Success! Rs.{expense.amount} logged for {expense.category}")
+            return redirect('driver_dashboard')
+        else:
+            print("Form Errors:", form.errors)
+    else:
+        form = ExpenseForm()
+        
+    context = {'form': form, 'trip': trip}
+    return render(request, 'log_expense.html', context)
+
+
+@login_required
+def complete_trip(request, trip_id):
+    if request.user.role != 'DRIVER':
+        return redirect('manager_dashboard')
+        
+    trip = get_object_or_404(Trip, id=trip_id, driver=request.user.driverprofile)
+    
+    if request.method == 'POST':
+        final_odo = request.POST.get('end_odometer')
+        if final_odo:
+            trip.end_odometer = final_odo
+            trip.status = 'COMPLETED'
+            trip.save() 
+            
+            trip.vehicle.status = 'AVAILABLE'
+            trip.vehicle.current_odometer = final_odo
+            trip.vehicle.save()
+
+            messages.success(request, f"Trip completed! Odometer synced to {final_odo} km.")
+            return redirect('driver_dashboard')
+            
+    context = {'trip': trip}
+    return render(request, 'complete_trip.html', context)
+
+
+@login_required
+def vehicle_details(request):
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    # READ: Only show this manager's vehicles
+    vehicles = Vehicle.objects.filter(manager=request.user).order_by('-id')
+    
+    if request.method == 'POST':
+        form = VehicleRegistrationForm(request.POST)
+        if form.is_valid():
+            vehicle = form.save(commit=False)
+            vehicle.manager = request.user # WRITE: Stamp manager
+            vehicle.save()
+            messages.success(request, "New vehicle added to the fleet successfully.")
+            return redirect('vehicle_details')
+    else:
+        form = VehicleRegistrationForm()
+        
+    context = {'form': form, 'vehicles': vehicles}
+    return render(request, 'vehicle_details.html', context)
+
+
+@login_required
+def assign_load(request):
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    form = TripAssignmentForm(request.POST or None)
+    
+    # SECURITY: Lock down the form dropdown choices to this manager's data only
+    if 'vehicle' in form.fields:
+        form.fields['vehicle'].queryset = Vehicle.objects.filter(manager=request.user, status__iexact='Available')
+    if 'driver' in form.fields:
+        # Assuming the trip links to User. Adjust 'managed_drivers__manager' based on your DriverProfile related_name
+        form.fields['driver'].queryset = User.objects.filter(role='DRIVER', driverprofile__manager=request.user)
+
+    if request.method == 'POST' and form.is_valid():
+        trip = form.save(commit=False)
+        trip.manager = request.user # WRITE: Stamp manager
+        trip.save()
+        
+        if trip.status in ['ACTIVE', 'IN_TRANSIT', 'Active']:
+            trip.vehicle.status = 'IN_TRANSIT'
+            trip.vehicle.save()
+        return redirect('manager_dashboard')
+
+    # READ: Ensure dictionary only contains this manager's vehicles
+    odometer_dict = {str(v.id): (v.current_odometer or 0) for v in Vehicle.objects.filter(manager=request.user)}
+
+    context = {'form': form, 'odometer_dict': odometer_dict}  
+    return render(request, 'assign_load.html', context=context)
+
+
+@login_required
+def trip_history(request):
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    # READ: Only show this manager's completed trips
+    trips = Trip.objects.filter(status__iexact='completed', manager=request.user).annotate(
+        total_expenses=Coalesce(
+            Sum('expenses__amount'), 
+            Value(0.00, output_field=DecimalField())
+        )
+    ).order_by('-id')
+    
+    context = {'trips': trips}
+    return render(request, 'trip_history.html', context=context)
+
+
+@login_required
+def driver_details(request):
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    # READ: Only show this manager's drivers
+    drivers = DriverProfile.objects.filter(manager=request.user).order_by('-id')
+    
+    if request.method == 'POST':
+        form = ManagerDriverCreateForm(request.POST)
+        if form.is_valid():
+            driver_profile = form.save(commit=False)
+            driver_profile.manager = request.user # WRITE: Stamp manager
+            driver_profile.save()
+            messages.success(request, "New driver account and profile created successfully!")
+            return redirect('driver_details')
+    else:
+        form = ManagerDriverCreateForm()
+        
+    context = {'form': form, 'drivers': drivers}
+    return render(request, 'driver_details.html', context)
+
+
+def business_signup(request):
+    if request.method == 'POST':
+        form = BusinessSignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('manager_dashboard')
+    else:
+        form = BusinessSignUpForm()
+    
+    return render(request, 'signup.html', {'form': form})

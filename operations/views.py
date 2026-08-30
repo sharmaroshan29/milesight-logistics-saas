@@ -9,6 +9,7 @@ from .forms import ExpenseForm, VehicleRegistrationForm, TripAssignmentForm, Man
 from django.db.models.functions import Coalesce
 from django.contrib import messages
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 import json
 
 User = get_user_model()
@@ -30,42 +31,52 @@ def custom_logout(request):
 
 @login_required
 def manager_dashboard(request):
+    
     if request.user.role != 'MANAGER':
         return redirect('driver_dashboard')
-        
-    # READ: Fetch only this manager's completed trips
-    completed_trips = Trip.objects.filter(status__iexact='completed', manager=request.user)
-    
+
+    # 1. Get current date for the monthly reset cycle
+    now = timezone.now()
+
+    # 2. Fetch completed trips, filtering strictly for the current month and year
+    completed_trips = Trip.objects.filter(
+        status__iexact='completed', 
+        manager=request.user,
+        created_at__year=now.year,
+        created_at__month=now.month
+    )
+
     total_revenue = completed_trips.aggregate(Sum('freight_revenue'))['freight_revenue__sum'] or 0
     total_expenses = Expense.objects.filter(trip__in=completed_trips).aggregate(Sum('amount'))['amount__sum'] or 0
     net_margin = total_revenue - total_expenses
-    
+
     total_distance = 0
     for trip in completed_trips:
         if trip.start_odometer and trip.end_odometer and trip.end_odometer > trip.start_odometer:
             total_distance += (trip.end_odometer - trip.start_odometer)
-            
+
     if total_distance > 0:
         cpk = round(total_expenses / total_distance, 2)
     else:
         cpk = 0.00
-        
+
     # READ: Count only this manager's vehicles
     total_vehicles = Vehicle.objects.filter(manager=request.user).count()
     active_vehicles = Vehicle.objects.filter(status__in=['IN_TRANSIT', 'ACTIVE', 'In Transit', 'Active'], manager=request.user).count()
-    
+
     # READ: Fetch only this manager's active trips
     active_trips = Trip.objects.filter(manager=request.user).exclude(status__iexact='completed').order_by('-created_at')
 
     context = {
-        'net_margin': net_margin,
-        'total_revenue': total_revenue,
+        # 3. Apply the helper function to format large numbers for the UI
+        'net_margin': format_currency(net_margin),
+        'total_revenue': format_currency(total_revenue),
         'cpk': cpk,
         'total_vehicles': total_vehicles,
         'active_vehicles': active_vehicles,
         'active_trips': active_trips,
     }
-    
+
     return render(request, 'manager_dashboard.html', context)
 
 
@@ -263,5 +274,15 @@ def contact_us_view(request):
     return render(request, 'contact.html')
 
 
-
+def format_currency(value):
+    if value is None:
+        return "0"
+    
+    value = float(value)
+    if value >= 1000000:
+        return f"{value / 1000000:.1f}M"
+    elif value >= 1000:
+        return f"{value / 1000:.1f}k"
+    else:
+        return f"{value:.2f}"
 

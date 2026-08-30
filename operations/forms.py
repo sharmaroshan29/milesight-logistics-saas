@@ -84,7 +84,7 @@ class ManagerDriverCreateForm(forms.ModelForm):
 class BusinessSignUpForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ('username', 'first_name', 'last_name', 'email')
+        fields = ('username', 'first_name', 'last_name', 'email', 'fleet_name')
         
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

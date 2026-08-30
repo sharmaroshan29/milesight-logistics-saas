@@ -79,7 +79,7 @@
             background-size: cover;
             background-position: center;
             position: relative;
-            display: none; /* Hidden on mobile */
+            display: none; 
         }
         
         /* Dark overlay for the image */
@@ -102,7 +102,7 @@
         /* Right Side: Login Form */
         .login-form-section {
             flex: 1;
-            padding: 3rem 3.5rem;
+            padding: 2.5rem 3rem;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -113,9 +113,9 @@
         .form-control {
             background-color: #F8FAFC;
             border: 1px solid #CBD5E1;
-            padding: 0.75rem 1rem;
+            padding: 0.6rem 1rem;
             border-radius: 10px;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
         .form-control:focus {
@@ -127,7 +127,7 @@
         .btn-brand {
             background-color: #0F172A;
             color: #FFFFFF;
-            padding: 0.85rem;
+            padding: 0.75rem;
             border-radius: 10px;
             font-weight: 600;
             transition: background-color 0.2s;
@@ -135,7 +135,20 @@
 
         .btn-brand:hover { background-color: #1E293B; color: #FFFFFF; }
 
-        /* Custom Scrollbar for form section if it gets tall */
+        /* Custom Form Spacing & Help Text Formatting */
+        .help-text-compact {
+            font-size: 0.7rem;
+            line-height: 1.2;
+            margin-top: 0.25rem;
+        }
+        .help-text-compact ul {
+            padding-left: 1.2rem;
+            margin-bottom: 0;
+        }
+        .help-text-compact li {
+            margin-bottom: 0.15rem;
+        }
+
         .login-form-section::-webkit-scrollbar { width: 6px; }
         .login-form-section::-webkit-scrollbar-track { background: transparent; }
         .login-form-section::-webkit-scrollbar-thumb { background-color: #CBD5E1; border-radius: 10px; }
@@ -166,41 +179,45 @@
         <div class="login-form-section">
             
             <!-- Branding Header -->
-            <div class="d-flex align-items-center justify-content-start gap-2 mb-4">
-                <!-- Blue Box Icon -->
+            <div class="d-flex align-items-center justify-content-start gap-2 mb-3">
                 <div class="bg-primary text-white rounded p-2 d-inline-flex">
                     <i class="bi bi-box-seam-fill fs-5 lh-1"></i>
                 </div>
-            
-                <!-- Text Section -->
                 <div>
                     <h4 class="fw-bold mb-0 text-dark tracking-tight lh-1">MileSight</h4>
                     <div class="brand-tagline mt-1">Easing Margins</div>
                 </div>
             </div>
 
-            <!-- Dynamic Registration Form -->
+            <!-- Dynamic Registration Form (2-Column Grid) -->
             <form method="POST">
                 {% csrf_token %}
                 
-                {% for field in form %}
-                <div class="mb-3">
-                    <label class="form-label small fw-semibold text-secondary">{{ field.label }}</label>
-                    {{ field }}
-                    {% if field.help_text %}
-                        <div class="form-text small mt-1 text-muted opacity-75" style="font-size: 0.75rem;">{{ field.help_text|safe }}</div>
-                    {% endif %}
-                    {% if field.errors %}
-                        <div class="text-danger small mt-1 fw-medium"><i class="bi bi-exclamation-circle-fill me-1"></i>{{ field.errors|striptags }}</div>
-                    {% endif %}
+                <div class="row g-2">
+                    {% for field in form %}
+                    
+                    <!-- Conditionally set column widths based on field name -->
+                    <div class="{% if field.name == 'first_name' or field.name == 'last_name' or 'password' in field.name %}col-md-6{% else %}col-12{% endif %} mb-2">
+                        
+                        <label class="form-label small fw-semibold text-secondary mb-1">{{ field.label }}</label>
+                        {{ field }}
+                        
+                        {% if field.help_text %}
+                            <div class="form-text text-muted opacity-75 help-text-compact">{{ field.help_text|safe }}</div>
+                        {% endif %}
+                        
+                        {% if field.errors %}
+                            <div class="text-danger small mt-1 fw-medium"><i class="bi bi-exclamation-circle-fill me-1"></i>{{ field.errors|striptags }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
 
-                <button type="submit" class="btn btn-brand w-100 border-0 shadow-sm mt-2">Register Business</button>
+                <button type="submit" class="btn btn-brand w-100 border-0 shadow-sm mt-3">Register Business</button>
             </form>
             
             <!-- Footer Link -->
-            <div class="text-center mt-4 pt-4 border-top">
+            <div class="text-center mt-3 pt-3 border-top">
                 <span class="text-muted small">Already operating? <a href="{% url 'login' %}" class="text-primary text-decoration-none fw-semibold">Sign in here</a></span>
             </div>
 

@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import TemplateView
 from django.contrib.auth.views import LogoutView
 from  . import views
 
@@ -13,7 +14,10 @@ urlpatterns = [
     path('manager/load/assign/', views.assign_load, name='assign_load'),
     path('manager/history/', views.trip_history, name='trip_history'),
     path('manager/drivers/', views.driver_details, name='driver_details'),
-    path('signup/', views.business_signup, name='business_signup')
+    path('signup/', views.business_signup, name='business_signup'),
+    path('privacy/', TemplateView.as_view(template_name='privacy.html'), name='privacy'),
+    path('terms/', TemplateView.as_view(template_name='terms.html'), name='terms'),
+    path('contact/', views.contact_us_view, name='contact_us')
     
 ]
 

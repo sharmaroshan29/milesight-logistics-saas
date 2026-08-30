@@ -10,15 +10,15 @@
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; margin: 0; }
         
-        /* Layout Grid */
-        .app-wrapper { display: flex; min-height: 100vh; position: relative; }
+        /* Layout Grid - Locked to screen height for internal scrolling */
+        .app-wrapper { display: flex; height: 100vh; position: relative; overflow: hidden; }
         
-        /* Sidebar Styling with Collapse Support */
-        .sidebar { width: 260px; background: #061d42; color: #94A3B8; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; display: flex; flex-direction: column; border-right: 1px solid #334155; transition: transform 0.3s ease; }
+        /* Sidebar Styling */
+        .sidebar { width: 260px; background: #142b52; color: #94A3B8; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100; display: flex; flex-direction: column; border-right: 1px solid #334155; transition: transform 0.3s ease; }
         .sidebar.collapsed { transform: translateX(-260px); }
         
-        /* Main Content Flow */
-        .main-content { margin-left: 260px; flex-grow: 1; display: flex; flex-direction: column; min-height: 100vh; transition: margin-left 0.3s ease; width: calc(100% - 260px); }
+        /* Main Content Flow - Locked height */
+        .main-content { margin-left: 260px; flex-grow: 1; display: flex; flex-direction: column; height: 100vh; transition: margin-left 0.3s ease; width: calc(100% - 260px); overflow: hidden; }
         .main-content.expanded { margin-left: 0; width: 100%; }
 
         /* Sidebar Elements */
@@ -29,21 +29,65 @@
         .sidebar-item a i { font-size: 1.1rem; }
 
         /* Customer SaaS Top Navbar */
-        .top-navbar { background: #e3ece5c4; border-bottom: 1px solid #e8edf1; padding: 0.75rem 2rem; display: flex; justify-content: space-between; align-items: center; height: 70px; position: sticky; top: 0; z-index: 99; }
+        .top-navbar { flex-shrink: 0; background: #e3ece5c4; border-bottom: 1px solid #e8edf1; padding: 0.75rem 2rem; display: flex; justify-content: space-between; align-items: center; height: 70px; z-index: 99; }
         
-        /* Cards & Tables */
-        .saas-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.04); transition: all 0.2s ease; }
+        /* Cards & Interactive KPI Hover */
+        .saas-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.04); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 12px 20px -8px rgba(15, 23, 42, 0.15); cursor: pointer; }
+        
         .icon-square { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
         .bg-revenue { background: #ECFDF5; color: #10B981; }
         .bg-util { background: #EFF6FF; color: #3B82F6; }
         .bg-cost { background: #FEF2F2; color: #EF4444; }
         .status-pill { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 6px; }
         .status-transit { background-color: #DBEAFE; color: #1D4ED8; }
-        .table-modern th { background: #F8FAFC; color: #64748B; font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; border-bottom: 2px solid #E2E8F0; padding: 1rem; }
+        
+        /* Scrollable Table Adjustments */
+        .table-modern th { background: #F8FAFC; color: #64748B; font-weight: 600; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.05em; border-bottom: 2px solid #E2E8F0; padding: 1rem; position: sticky; top: 0; z-index: 10; }
         .table-modern td { vertical-align: middle; border-bottom: 1px solid #F1F5F9; padding: 1rem; color: #334155; font-weight: 500; }
 
         /* Fully Visible Executive Footer */
-        .app-footer { margin-top: auto; background: #e3ece5c4; border-top: 1px solid #E2E8F0; padding: 1.5rem 2rem; font-size: 0.85rem; color: #64748B; width: 100%; }
+        .app-footer { flex-shrink: 0; background: #e3ece5c4; border-top: 1px solid #E2E8F0; padding: 1.5rem 2rem; font-size: 0.85rem; color: #64748B; width: 100%; }
+        
+        /* Custom Scrollbar for sleek UI */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+        /* Executive Dark Glass KPI Cards */
+        .kpi-glass {
+            background: linear-gradient(145deg, #142b52 0%, #0f172a 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.2); /* Edge highlight */
+            border-radius: 16px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* Subtle corner glows for each specific metric */
+        .kpi-glass::before {
+            content: ''; position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; border-radius: 50%; filter: blur(40px); opacity: 0.15; z-index: 0; pointer-events: none;
+        }
+        .kpi-glass.glow-green::before { background: #10B981; }
+        .kpi-glass.glow-blue::before { background: #3B82F6; }
+        .kpi-glass.glow-red::before { background: #EF4444; }
+        .kpi-glass.glow-yellow::before { background: #F59E0B; }
+
+        .kpi-glass:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(6, 29, 66, 0.4);
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Keep content above the glow */
+        .kpi-glass > div { position: relative; z-index: 1; }
+
+        /* Flip text colors for dark cards */
+        .kpi-glass .text-muted { color: #94A3B8 !important; }
+        .kpi-glass .text-dark { color: #FFFFFF !important; }
     </style>
 </head>
 <body>
@@ -53,17 +97,14 @@
     <!-- SIDEBAR NAVIGATION -->
     <nav class="sidebar" id="sidebar">
         <div class="sidebar-brand d-flex align-items-center gap-2">
-    <!-- Blue Box Icon -->
-    <div class="bg-primary text-white rounded p-2 d-inline-flex">
-        <i class="bi bi-box-seam-fill fs-5 lh-1"></i>
-    </div>
-    
-    <!-- Text Section (Title stacked above Tagline) -->
-    <div>
-        <h5 class="fw-bold mb-0 text-white lh-1">MileSight</h5>
-        <div class="mt-1" style="font-size: 0.75rem; color: #94A3B8; font-weight: 600; letter-spacing: 0.5px;">Easing Margins</div>
-    </div>
-</div>
+            <div class="bg-primary text-white rounded p-2 d-inline-flex">
+                <i class="bi bi-box-seam-fill fs-5 lh-1"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold mb-0 text-white lh-1">MileSight</h5>
+                <div class="mt-1" style="font-size: 0.75rem; color: #94A3B8; font-weight: 600; letter-spacing: 0.5px;">Easing Margins</div>
+            </div>
+        </div>
         
         <ul class="sidebar-menu">
             <li class="sidebar-item"><a href="{% url 'manager_dashboard' %}" class="active"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
@@ -83,12 +124,13 @@
                 <button class="btn btn-light border btn-sm rounded-3 px-2 py-1" id="sidebarToggle" title="Toggle Sidebar">
                     <i class="bi bi-list fs-5"></i>
                 </button>
-                <span class="fw-semibold text-secondary small">Fleet Owner: <strong class="text-dark">{{user.username|title}}</strong></span>
+                <span class="fw-semibold text-secondary small">
+                    Transport Name: <strong class="text-dark">{{ user.fleet_name|default:user.username|title }}</strong>
+                </span>
             </div>
             
             <div class="d-flex align-items-center gap-4">
-                <a href="#!" class="text-dark text-decoration-none small fw-semibold"><i class="bi bi-headset me-1"></i> Support</a>
-                
+                <a href="{% url 'contact_us' %}" class="text-dark text-decoration-none small fw-semibold"><i class="bi bi-headset me-1"></i> Support</a>
                 <div class="vr"></div>
                 <div class="d-flex align-items-center gap-2">
                     <img src="https://ui-avatars.com/api/?name={{ user.username }}&background=0D8ABC&color=fff" class="rounded-circle" width="32" alt="Avatar">
@@ -98,13 +140,15 @@
             </div>
         </header>
 
-        <!-- DASHBOARD BODY -->
-        <div class="container-fluid p-4">
+        <!-- DASHBOARD BODY (Flex Column to force scrolling only on table) -->
+        <div class="container-fluid p-4 d-flex flex-column flex-grow-1 overflow-hidden">
             
-            <!-- KPI Grid -->
-            <div class="row g-4 mb-4">
+            
+           <!-- KPI Grid -->
+            <div class="row g-4 mb-4 flex-shrink-0">
+                <!-- Net Margin -->
                 <div class="col-md-3">
-                    <div class="saas-card p-4 h-100">
+                    <div class="kpi-glass glow-green p-4 h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <span class="text-muted fw-bold small text-uppercase">Net Margin</span>
@@ -115,8 +159,9 @@
                     </div>
                 </div>
                 
+                <!-- Fleet Utilization -->
                 <div class="col-md-3">
-                    <div class="saas-card p-4 h-100">
+                    <div class="kpi-glass glow-blue p-4 h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <span class="text-muted fw-bold small text-uppercase">Fleet Utilization</span>
@@ -127,8 +172,9 @@
                     </div>
                 </div>
 
+                <!-- Total Revenue -->
                 <div class="col-md-3">
-                    <div class="saas-card p-4 h-100">
+                    <div class="kpi-glass glow-green p-4 h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <span class="text-muted fw-bold small text-uppercase">Total Revenue</span>
@@ -139,8 +185,9 @@
                     </div>
                 </div>
 
+                <!-- Avg. Cost Per Km -->
                 <div class="col-md-3">
-                    <div class="saas-card p-4 h-100 border-start border-4 border-warning">
+                    <div class="kpi-glass glow-yellow p-4 h-100">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <div>
                                 <span class="text-muted fw-bold small text-uppercase">Avg. Cost Per Km</span>
@@ -152,14 +199,15 @@
                 </div>
             </div>
 
-            <!-- Master Fleet Operations Board -->
-            <div class="saas-card overflow-hidden mb-4">
-                <div class="p-4 border-bottom border-light bg-white d-flex justify-content-between align-items-center">
+            <!-- Master Fleet Operations Board (Flex container to fill space) -->
+            <div class="saas-card overflow-hidden d-flex flex-column flex-grow-1">
+                <div class="p-4 border-bottom border-light bg-white d-flex justify-content-between align-items-center flex-shrink-0">
                     <h5 class="fw-bold mb-0">Live Operations Board</h5>
                     <a href="{% url 'assign_load' %}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold shadow-sm"><i class="bi bi-plus-lg me-1"></i> Dispatch New Load</a>
                 </div>
                 
-                <div class="table-responsive px-4 pb-3 bg-white">
+                <!-- Scrollable Table Wrapper -->
+                <div class="table-responsive px-4 pb-3 bg-white flex-grow-1 overflow-auto">
                     <table class="table table-modern table-hover mb-0">
                         <thead>
                             <tr>
@@ -207,8 +255,8 @@
                 <span>&copy; 2026 <strong>MileSight Technologies, Inc.</strong> All rights reserved.</span>
             </div>
             <div class="d-flex gap-4">
-                <a href="#!" class="text-decoration-none text-muted">Privacy Policy</a>
-                <a href="#!" class="text-decoration-none text-muted">Terms of Service</a>
+                <a href="{% url 'privacy'%}" class="text-decoration-none text-muted">Privacy Policy</a>
+                <a href="{% url 'terms'%}" class="text-decoration-none text-muted">Terms of Service</a>
                 <a href="#!" class="text-decoration-none text-muted">System Status: <span class="text-success fw-bold">● Operational</span></a>
             </div>
         </footer>

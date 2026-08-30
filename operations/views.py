@@ -1,9 +1,9 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import logout, login
 from django.contrib.auth.views import LoginView
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Sum, Prefetch, Count, F, Value, DecimalField
-from .models import Trip, Vehicle, Expense, DriverProfile
+from .models import Trip, Vehicle, Expense, DriverProfile, ContactMessage
 from django.core.exceptions import ObjectDoesNotExist
 from .forms import ExpenseForm, VehicleRegistrationForm, TripAssignmentForm, ManagerDriverCreateForm, BusinessSignUpForm
 from django.db.models.functions import Coalesce
@@ -244,3 +244,24 @@ def business_signup(request):
         form = BusinessSignUpForm()
     
     return render(request, 'signup.html', {'form': form})
+
+
+# 1. Public view to submit the form
+def contact_us_view(request):
+    if request.method == 'POST':
+        name = request.POST.get('name')
+        email = request.POST.get('email')
+        message = request.POST.get('message')
+        
+        # Save to database
+        ContactMessage.objects.create(name=name, email=email, message=message)
+        
+        # Add a success message for the UI
+        messages.success(request, 'Your message has been sent successfully!')
+        return redirect('contact_us')
+        
+    return render(request, 'contact.html')
+
+
+
+

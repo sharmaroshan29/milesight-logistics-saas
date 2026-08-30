@@ -10,7 +10,8 @@ class CustomUser(AbstractUser):
         ('DRIVER', 'Driver')
     )
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='DRIVER')
-
+    fleet_name = models.CharField(max_length=150, blank=True, null=True, verbose_name="Fleet Name")
+    
 class DriverProfile(models.Model):
     manager = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, related_name='managed_drivers')
     user =models.OneToOneField(CustomUser, on_delete=models.PROTECT)
@@ -90,3 +91,11 @@ class Expense(models.Model):
         return f"{self.category} - Rs.{self.amount} ({self.trip})"
 
 
+class ContactMessage(models.Model):
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Message from {self.name} ({self.email})"

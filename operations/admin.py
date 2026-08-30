@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import CustomUser, DriverProfile, Vehicle, Trip, Expense
+from .models import CustomUser, DriverProfile, Vehicle, Trip, Expense, ContactMessage
 
 # 1. Registering CustomUser requires extending Django's default UserAdmin
 @admin.register(CustomUser)
@@ -36,3 +36,10 @@ class TripAdmin(admin.ModelAdmin):
 class ExpenseAdmin(admin.ModelAdmin):
     list_display = ('trip', 'category', 'amount', 'logged_at')
     list_filter = ('category',)
+
+@admin.register(ContactMessage)
+class ContactMessageAdmin(admin.ModelAdmin):
+    list_display = ('name', 'email', 'created_at')
+    search_fields = ('name', 'email')
+    readonly_fields = ('name', 'email', 'message', 'created_at')
+    list_filter = ('created_at',)

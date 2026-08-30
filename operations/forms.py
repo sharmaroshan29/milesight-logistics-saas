@@ -6,10 +6,11 @@ from django.contrib.auth.forms import UserCreationForm
 class ExpenseForm(forms.ModelForm):
     class Meta:
         model = Expense
-        fields = ['category', 'amount', 'receipt_image', 'notes']
+        fields = ['category', 'amount', 'liters_field', 'receipt_image', 'notes']
         widgets = {
             'category': forms.Select(attrs={'class': 'form-select bg-dark text-white border-secondary py-2'}),
             'amount': forms.NumberInput(attrs={'class': 'form-control bg-dark text-white border-secondary py-2', 'placeholder': 'e.g. 4500'}),
+            'liters_field': forms.NumberInput(attrs={'class': 'form-control bg-dark text-white border-secondary', 'placeholder': 'Enter liters'}),
             'receipt_image': forms.FileInput(attrs={'class': 'form-control bg-dark text-white border-secondary py-2'}),
             'notes': forms.Textarea(attrs={'class': 'form-control bg-dark text-white border-secondary py-2', 'rows': 2, 'placeholder': 'Optional details...'}),
         }
@@ -33,7 +34,7 @@ class VehicleRegistrationForm(forms.ModelForm):
 class TripAssignmentForm(forms.ModelForm):
     class Meta:
         model = Trip
-        fields = ['vehicle', 'driver', 'origin', 'destination', 'freight_revenue', 'start_odometer', 'status']
+        fields = ['vehicle', 'driver', 'origin', 'destination', 'freight_revenue', 'start_odometer']
         widgets = {
             'vehicle': forms.Select(attrs={'class': 'form-select'}),
             'driver': forms.Select(attrs={'class': 'form-select'}),
@@ -41,7 +42,7 @@ class TripAssignmentForm(forms.ModelForm):
             'destination': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Mumbai'}),
             'freight_revenue': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 75000'}),
             'start_odometer': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 12000'}),
-            'status': forms.Select(attrs={'class': 'form-select'}),
+            # 'status': forms.Select(attrs={'class': 'form-select'}),
         }
 
 

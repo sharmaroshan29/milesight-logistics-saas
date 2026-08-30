@@ -51,10 +51,10 @@
                     {{ form.start_odometer }}
                 </div>
             </div>
-            <div class="mb-4">
+            {% comment %} <div class="mb-4">
                 <label class="form-label small fw-semibold text-muted">Initial Dispatch Status</label>
                 {{ form.status }}
-            </div>
+            </div> {% endcomment %}
             <button type="submit" class="btn btn-dark w-100 py-3 fw-semibold rounded-3 shadow-sm">Confirm & Dispatch Load</button>
         </form>
     </div>

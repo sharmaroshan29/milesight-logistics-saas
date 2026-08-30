@@ -84,9 +84,14 @@ def manager_dashboard(request):
 def driver_dashboard(request):
     if request.user.role != 'DRIVER':
         return redirect('manager_dashboard')
+        
     try:
         driver_profile = request.user.driverprofile
-        active_trip = Trip.objects.filter(driver=driver_profile, status='ACTIVE').first()
+        # UPDATED: Fetch the trip if it is either Scheduled or Active
+        active_trip = Trip.objects.filter(
+            driver=driver_profile, 
+            status__in=['SCHEDULED', 'ACTIVE', 'Scheduled', 'Active']
+        ).first()
     except ObjectDoesNotExist:
         active_trip = None
 
@@ -98,6 +103,7 @@ def driver_dashboard(request):
         'active_trip': active_trip,
         'recent_expenses': recent_expenses
     }
+    
     return render(request, 'driver_dashboard.html', context=context)
 
 
@@ -180,21 +186,41 @@ def assign_load(request):
         
     form = TripAssignmentForm(request.POST or None)
     
-    # SECURITY: Lock down the form dropdown choices to this manager's data only
-    if 'vehicle' in form.fields:
-        form.fields['vehicle'].queryset = Vehicle.objects.filter(manager=request.user, status__iexact='Available')
-    if 'driver' in form.fields:
-        # Assuming the trip links to User. Adjust 'managed_drivers__manager' based on your DriverProfile related_name
-        form.fields['driver'].queryset = DriverProfile.objects.filter(user__role='DRIVER', manager=request.user)
+    # SECURITY & BUG FIX: Filter dropdowns
+    if 'vehicle' in form.fields and 'driver' in form.fields:
+        # 1. Find IDs of vehicles and drivers currently on ACTIVE or SCHEDULED trips
+        busy_trips = Trip.objects.filter(
+            status__in=['SCHEDULED', 'ACTIVE', 'Scheduled', 'Active'], 
+            manager=request.user
+        )
+        busy_driver_ids = busy_trips.values_list('driver_id', flat=True)
+        busy_vehicle_ids = busy_trips.values_list('vehicle_id', flat=True)
 
+        # 2. Filter Vehicles: Only show Available vehicles that are NOT in the busy list
+        form.fields['vehicle'].queryset = Vehicle.objects.filter(
+            manager=request.user, 
+            status__iexact='Available'
+        ).exclude(id__in=busy_vehicle_ids)
+        
+        # 3. Filter Drivers: Only show Drivers that are NOT in the busy list
+        form.fields['driver'].queryset = DriverProfile.objects.filter(
+            user__role='DRIVER', 
+            manager=request.user
+        ).exclude(id__in=busy_driver_ids)
+
+    # PROCESS FORM
     if request.method == 'POST' and form.is_valid():
         trip = form.save(commit=False)
-        trip.manager = request.user # WRITE: Stamp manager
+        trip.manager = request.user
+        
+        # FEATURE 1: Force all new dispatches into the SCHEDULED state
+        trip.status = 'SCHEDULED' 
+        
         trip.save()
         
-        if trip.status in ['ACTIVE', 'IN_TRANSIT', 'Active']:
-            trip.vehicle.status = 'IN_TRANSIT'
-            trip.vehicle.save()
+        # Note: We no longer flip the vehicle to IN_TRANSIT here. 
+        # We will do that when the driver accepts the dispatch.
+        
         return redirect('manager_dashboard')
 
     # READ: Ensure dictionary only contains this manager's vehicles
@@ -215,7 +241,7 @@ def trip_history(request):
             Sum('expenses__amount'), 
             Value(0.00, output_field=DecimalField())
         )
-    ).order_by('-id')
+    ).order_by('-updated_at', '-created_at')
     
     context = {'trips': trips}
     return render(request, 'trip_history.html', context=context)
@@ -286,3 +312,52 @@ def format_currency(value):
     else:
         return f"{value:.2f}"
 
+
+
+@login_required
+def accept_dispatch(request, trip_id):
+    # Ensure only drivers can access this
+    if request.user.role != 'DRIVER':
+        return redirect('manager_dashboard')
+        
+    # Find the trip, ensuring it belongs to the logged-in driver
+    trip = get_object_or_404(Trip, id=trip_id, driver__user=request.user)
+    
+    # Only allow accepting if it's currently SCHEDULED
+    if trip.status == 'SCHEDULED':
+        # 1. Flip Trip to ACTIVE
+        trip.status = 'ACTIVE'
+        trip.save()
+        
+        # 2. Flip Vehicle to IN_TRANSIT
+        trip.vehicle.status = 'IN_TRANSIT'
+        trip.vehicle.save()
+        
+    return redirect('driver_dashboard')
+
+
+
+
+@login_required
+def trip_expense_detail(request, trip_id):
+    # Ensure only managers can access this
+    if request.user.role != 'MANAGER':
+        return redirect('driver_dashboard')
+        
+    # Fetch the trip, ensuring this manager actually owns it
+    trip = get_object_or_404(Trip, id=trip_id, manager=request.user)
+    
+    # Fetch all expenses linked to this trip
+    # If you set related_name='expenses' on the foreign key, you could also use trip.expenses.all()
+    expenses = Expense.objects.filter(trip=trip).order_by('-logged_at')
+    
+    # Calculate the total expense for this specific trip
+    total_expense = sum(expense.amount for expense in expenses)
+    
+    context = {
+        'trip': trip,
+        'expenses': expenses,
+        'total_expense': total_expense
+    }
+    
+    return render(request, 'trip_expense_detail.html', context)

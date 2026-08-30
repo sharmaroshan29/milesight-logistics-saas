@@ -47,12 +47,16 @@
                 <label class="form-label small fw-semibold text-muted">Expense Category</label>
                 {{ form.category }}
             </div>
+            <div id="litre-field-container" style="display: none;" class="mb-3">
+                <label for="id_liters_field" class="form-label">Litres Filled</label>
+                {{ form.liters_field }}
+            </div>
 
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-muted">Amount (₹)</label>
                 {{ form.amount }}
             </div>
-
+            
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-muted">Upload Receipt Photo</label>
                 {{ form.receipt_image }}
@@ -70,4 +74,28 @@
 </div>
 
 </body>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const categoryDropdown = document.getElementById('id_category');
+        const litreContainer = document.getElementById('litre-field-container');
+        const litreInput = document.getElementById('id_liters_field');
+
+        function toggleLitreField() {
+            if (categoryDropdown.value === 'FUEL') {
+                litreContainer.style.display = 'block';
+            } else {
+                litreContainer.style.display = 'none';
+                if (litreInput) litreInput.value = ''; // Clear value if hidden
+            }
+        }
+
+        // Run on page load
+        toggleLitreField();
+
+        // Listen for changes
+        categoryDropdown.addEventListener('change', toggleLitreField);
+    });
+</script>
 </html>

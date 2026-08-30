@@ -231,9 +231,17 @@
                                 </td>
                                 <td><span class="fw-medium">{{ trip.origin }}</span> <i class="bi bi-arrow-right text-muted mx-2"></i> <span class="fw-medium">{{ trip.destination }}</span></td>
                                 <td>
-                                    <span class="status-pill status-transit">
-                                        <i class="bi bi-geo-alt-fill"></i> {{ trip.get_status_display }}
-                                    </span>
+                                   {% if trip.status == 'SCHEDULED' or trip.status == 'Scheduled' %}
+                                        <!-- Yellow pill for Scheduled -->
+                                        <span class="status-pill bg-warning text-dark px-2 py-1 rounded fw-medium">
+                                            <i class="bi bi-clock-fill me-1"></i> {{ trip.get_status_display }}
+                                        </span>
+                                    {% else %}
+                                        <!-- Your original pill for Active/Transit -->
+                                        <span class="status-pill status-transit">
+                                            <i class="bi bi-geo-alt-fill"></i> {{ trip.get_status_display }}
+                                        </span>
+                                    {% endif %}
                                 </td>
                                 <td class="text-end text-muted small fw-medium">{{ trip.created_at|timesince }} ago</td>
                             </tr>

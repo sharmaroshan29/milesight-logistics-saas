@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trip Details - MileSight</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+        body {
+            background-color: #f4f6f9;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            padding-bottom: 2rem;
+        }
+        .saas-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            padding: 1.5rem;
+        }
+        .route-header {
+            letter-spacing: -0.5px;
+        }
+        .badge-category {
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            padding: 0.4rem 0.6rem;
+            border-radius: 6px;
+        }
+        .table > :not(caption) > * > * {
+            padding: 1rem 0.5rem;
+            vertical-align: middle;
+            border-bottom-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 max-w-4xl">
+    <!-- Header Actions -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a href="{% url 'manager_dashboard' %}" class="btn btn-light border fw-semibold text-secondary">
+            <i class="bi bi-arrow-left me-2"></i>Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Trip Overview Card -->
+    <div class="saas-card mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-7 border-end">
+                <div class="text-muted small text-uppercase fw-bold mb-2">Completed Trip</div>
+                <h3 class="fw-bold text-dark mb-3 route-header">
+                    {{ trip.origin }} <i class="bi bi-arrow-right text-muted mx-2"></i> {{ trip.destination }}
+                </h3>
+                <div class="d-flex gap-3 text-secondary small fw-semibold">
+                    <span><i class="bi bi-person-fill me-1 text-primary"></i> {{ trip.driver.user.get_full_name }}</span>
+                    <span><i class="bi bi-truck me-1 text-primary"></i> {{ trip.vehicle.registration_number }}</span>
+                </div>
+            </div>
+            <div class="col-md-5 ps-md-4 mt-3 mt-md-0 text-md-end">
+                <div class="text-muted small text-uppercase fw-bold mb-1">Total Trip Expenses</div>
+                <h2 class="fw-bold text-danger mb-0">₹ {{ total_expense }}</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Itemized Log -->
+    <h5 class="fw-bold text-dark mb-3">Itemized Expense Log</h5>
+    <div class="saas-card p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 fw-semibold border-0">Date & Time</th>
+                        <th class="fw-semibold border-0">Category</th>
+                        <th class="fw-semibold border-0">Amount</th>
+                        <th class="pe-4 fw-semibold border-0">Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for expense in expenses %}
+                    <tr>
+                        <td class="ps-4 text-secondary small fw-medium">
+                            {{ expense.logged_at|date:"M d, Y" }} <br>
+                            <span class="text-muted">{{ expense.logged_at|date:"h:i A" }}</span>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle badge-category text-uppercase text-xs">
+                                {{ expense.category }}
+                            </span>
+                        </td>
+                        <td class="fw-bold text-dark">₹ {{ expense.amount }}</td>
+                        <td class="pe-4 text-secondary small">{{ expense.notes|default:"--" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-5">
+                            <i class="bi bi-receipt display-6 d-block mb-2 text-black-50"></i>
+                            No expenses logged for this trip.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap 5 JS Bundle -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

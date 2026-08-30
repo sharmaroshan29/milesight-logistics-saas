@@ -13,10 +13,9 @@ A full-stack logistics and freight management application designed to streamline
 ## Tech Stack
 
 * **Backend:** Python, Django
-* **Database:** PostgreSQL (Supabase - Production), SQLite (Local Development)
+* **Database:** PostgreSQL
 * **Hosting & CI/CD:** Render
 * **Frontend:** HTML5, CSS, Bootstrap5
-* **Asset Management:** WhiteNoise
 
 ## Live Demo
 

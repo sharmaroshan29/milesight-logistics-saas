@@ -216,6 +216,7 @@
                                 <th>Current Route</th>
                                 <th>Live Status</th>
                                 <th class="text-end">Dispatched</th>
+                                <th scope="col" class="text-end">Freight Revenue</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -244,6 +245,10 @@
                                     {% endif %}
                                 </td>
                                 <td class="text-end text-muted small fw-medium">{{ trip.created_at|timesince }} ago</td>
+                                <td class="text-end fw-semibold text-success align-middle">
+                                ₹{{ trip.freight_revenue|default:"0" }}
+                                </td>
+
                             </tr>
                             {% empty %}
                             <tr>

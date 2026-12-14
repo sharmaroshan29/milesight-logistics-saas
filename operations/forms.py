@@ -53,6 +53,10 @@ class ManagerDriverCreateForm(forms.ModelForm):
     last_name = forms.CharField(required=False, widget=forms.TextInput(attrs={'class': 'form-control bg-light border-0 shadow-sm py-2', 'placeholder': 'Kumar'}))
     username = forms.CharField(max_length=150, widget=forms.TextInput(attrs={'class': 'form-control bg-light border-0 shadow-sm py-2', 'placeholder': 'e.g. rahul_driver'}))
     password = forms.CharField(widget=forms.PasswordInput(attrs={'class': 'form-control bg-light border-0 shadow-sm py-2', 'placeholder': '••••••••'}))
+    email =forms.EmailField(required=True, widget=forms.EmailInput(attrs={
+        'class': 'form-control bg-light border-0 shadow-sm py-2',
+        'placeholder': 'driver@example.com'
+    }))
     
 
     class Meta:
@@ -68,6 +72,7 @@ class ManagerDriverCreateForm(forms.ModelForm):
         user = User.objects.create_user(
             username=self.cleaned_data['username'],
             password=self.cleaned_data['password'],
+            email=self.cleaned_data['email'],
             first_name=self.cleaned_data.get('first_name', ''),
             last_name=self.cleaned_data.get('last_name', ''),
             role='DRIVER' # Force role to DRIVER

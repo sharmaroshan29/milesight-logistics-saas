@@ -48,20 +48,51 @@
         </div>
     </div>
     <div class="mt-4 pt-4 border-top">
-            {% if active_trip.status == 'SCHEDULED' or active_trip.status == 'Scheduled' %}
-                
-                <div class="alert alert-warning bg-warning-subtle border-0 text-warning-emphasis d-flex align-items-center">
-                    <i class="bi bi-info-circle-fill fs-5 me-2"></i>
-                    <div><strong>New Dispatch!</strong> Please accept to start transit.</div>
-                </div>
-                <form action="{% url 'accept_dispatch' active_trip.id %}" method="POST">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-dark w-100 py-2 fw-semibold shadow-sm">
-                        <i class="bi bi-check-circle-fill me-2"></i> Accept Dispatch
-                    </button>
-                </form>
+           
+        {% if active_trip.dispatch_status == 'PENDING' %}
 
-            {% endif %}
+            <div class="alert alert-warning bg-warning-subtle border-0 text-warning-emphasis">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-info-circle-fill fs-5 me-2"></i>
+                    <div>
+                        <strong>New Dispatch!</strong>
+                        <div class="small">Review the trip details and choose your response.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2">
+
+                <!-- Accept Dispatch -->
+                <div class="col-6">
+                    <form action="{% url 'accept_dispatch' active_trip.id %}" method="POST">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="btn btn-dark w-100 py-3 fw-semibold shadow-sm">
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Accept
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Reject Dispatch -->
+                <div class="col-6">
+                    <form action="{% url 'reject_dispatch' active_trip.id %}"
+                        method="POST"
+                        onsubmit="return confirm('Are you sure you want to reject this dispatch?');">
+                        {% csrf_token %}
+                        <button type="submit"
+                                class="btn btn-outline-danger w-100 py-3 fw-semibold">
+                            <i class="bi bi-x-circle-fill me-1"></i>
+                            Reject
+                        </button>
+                    </form>
+                </div>
+
+            </div>
+
+        {% endif %}
+
         </div>
     {% if messages %}
         <div class="mt-4 mb-3">

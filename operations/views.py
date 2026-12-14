@@ -10,6 +10,10 @@ from django.db.models.functions import Coalesce
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.db import transaction
+from django.urls import reverse
+from .services.notifications import send_trip_assignment_email
+from django.views.decorators.http import require_POST
 import json
 
 User = get_user_model()
@@ -89,8 +93,12 @@ def driver_dashboard(request):
         driver_profile = request.user.driverprofile
         # UPDATED: Fetch the trip if it is either Scheduled or Active
         active_trip = Trip.objects.filter(
-            driver=driver_profile, 
-            status__in=['SCHEDULED', 'ACTIVE', 'Scheduled', 'Active']
+            driver=driver_profile,
+            status__in=['SCHEDULED', 'ACTIVE'],
+            dispatch_status__in=['PENDING', 'ACCEPTED']
+        ).select_related(
+            'vehicle',
+            'driver__user'
         ).first()
     except ObjectDoesNotExist:
         active_trip = None
@@ -190,9 +198,11 @@ def assign_load(request):
     if 'vehicle' in form.fields and 'driver' in form.fields:
         # 1. Find IDs of vehicles and drivers currently on ACTIVE or SCHEDULED trips
         busy_trips = Trip.objects.filter(
-            status__in=['SCHEDULED', 'ACTIVE', 'Scheduled', 'Active'], 
-            manager=request.user
+        manager=request.user,
+        status__in=['SCHEDULED', 'ACTIVE'],
+        dispatch_status__in=['PENDING', 'ACCEPTED']
         )
+
         busy_driver_ids = busy_trips.values_list('driver_id', flat=True)
         busy_vehicle_ids = busy_trips.values_list('vehicle_id', flat=True)
 
@@ -208,20 +218,32 @@ def assign_load(request):
             manager=request.user
         ).exclude(id__in=busy_driver_ids)
 
-    # PROCESS FORM
+    # PROCESS FORM    
     if request.method == 'POST' and form.is_valid():
         trip = form.save(commit=False)
         trip.manager = request.user
-        
-        # FEATURE 1: Force all new dispatches into the SCHEDULED state
-        trip.status = 'SCHEDULED' 
-        
+
+        trip.status = 'SCHEDULED'
+        trip.dispatch_status = 'PENDING'
+
         trip.save()
-        
-        # Note: We no longer flip the vehicle to IN_TRANSIT here. 
-        # We will do that when the driver accepts the dispatch.
-        
+
+        # Generate the absolute login URL
+        login_url = request.build_absolute_uri(reverse('login'))
+
+        # Send notification only after successful database commit
+        transaction.on_commit(
+            lambda: send_trip_assignment_email(trip, login_url),
+            robust=True
+        )
+
+        messages.success(
+            request,
+            f"Trip assigned successfully. Trip details forwared to the Driver {trip.driver.user.email}."
+        )
+
         return redirect('manager_dashboard')
+
 
     # READ: Ensure dictionary only contains this manager's vehicles
     odometer_dict = {str(v.id): (v.current_odometer or 0) for v in Vehicle.objects.filter(manager=request.user)}
@@ -314,26 +336,67 @@ def format_currency(value):
 
 
 
+
 @login_required
+@require_POST
 def accept_dispatch(request, trip_id):
-    # Ensure only drivers can access this
     if request.user.role != 'DRIVER':
         return redirect('manager_dashboard')
-        
-    # Find the trip, ensuring it belongs to the logged-in driver
-    trip = get_object_or_404(Trip, id=trip_id, driver__user=request.user)
-    
-    # Only allow accepting if it's currently SCHEDULED
-    if trip.status == 'SCHEDULED':
-        # 1. Flip Trip to ACTIVE
+    with transaction.atomic():
+
+        trip = get_object_or_404(
+            Trip.objects.select_for_update().select_related('vehicle'),
+            id=trip_id,
+            driver__user=request.user
+        )
+
+        # Only pending dispatches can be accepted
+        if trip.dispatch_status != 'PENDING' or trip.status != 'SCHEDULED':
+            messages.warning(request, "This dispatch is no longer awaiting your response.")
+            return redirect('driver_dashboard')
+
+        trip.dispatch_status = 'ACCEPTED'
         trip.status = 'ACTIVE'
-        trip.save()
-        
-        # 2. Flip Vehicle to IN_TRANSIT
+        trip.save(update_fields=['dispatch_status', 'status', 'updated_at'])
+
         trip.vehicle.status = 'IN_TRANSIT'
-        trip.vehicle.save()
-        
+        trip.vehicle.save(update_fields=['status'])
+
+    messages.success(request, "Dispatch accepted successfully. Have a safe journey!")
+
     return redirect('driver_dashboard')
+
+
+
+
+@login_required
+@require_POST
+def reject_dispatch(request, trip_id):
+
+    if request.user.role != 'DRIVER':
+        return redirect('manager_dashboard')
+
+    with transaction.atomic():
+
+        trip = get_object_or_404(
+            Trip.objects.select_for_update(),
+            id=trip_id,
+            driver__user=request.user
+        )
+
+        # Only pending dispatches can be rejected
+        if trip.dispatch_status != 'PENDING' or trip.status != 'SCHEDULED':
+            messages.warning(request, "This dispatch is no longer awaiting your response.")
+            return redirect('driver_dashboard')
+
+        trip.dispatch_status = 'REJECTED'
+        trip.save(update_fields=['dispatch_status', 'updated_at'])
+
+    messages.info(request, "Dispatch rejected. Your manager will be notified through the dashboard.")
+
+    return redirect('driver_dashboard')
+
+
 
 
 

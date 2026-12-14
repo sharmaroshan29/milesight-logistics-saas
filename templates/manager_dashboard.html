@@ -207,56 +207,133 @@
                 </div>
                 
                 <!-- Scrollable Table Wrapper -->
-                <div class="table-responsive px-4 pb-3 bg-white flex-grow-1 overflow-auto">
+                <div class="table-responsive px-4 pb-3 bg-white flex-grow-1 overflow-auto">                    
                     <table class="table table-modern table-hover mb-0">
                         <thead>
                             <tr>
-                                <th>Vehicle & Type</th>
+                                <th>Vehicle &amp; Type</th>
                                 <th>Assigned Driver</th>
                                 <th>Current Route</th>
                                 <th>Live Status</th>
-                                <th class="text-end">Dispatched</th>
-                                <th scope="col" class="text-end">Freight Revenue</th>
+                                <th>Driver Status</th>
+                                <th class="text-end">Dispatched Time</th>
+                                <th class="text-end">Freight Revenue</th>
                             </tr>
                         </thead>
+
                         <tbody>
                             {% for trip in active_trips %}
                             <tr>
+                                <!-- Vehicle -->
                                 <td>
-                                    <div class="fw-bold text-dark">{{ trip.vehicle.registration_number }}</div>
-                                    <div class="text-muted small">{{ trip.vehicle.vehicle_type }}</div>
+                                    <div class="fw-bold text-dark">
+                                        {{ trip.vehicle.registration_number }}
+                                    </div>
+                                    <div class="text-muted small">
+                                        {{ trip.vehicle.vehicle_type }}
+                                    </div>
                                 </td>
+
+                                <!-- Assigned Driver -->
                                 <td>
-                                    <div class="fw-bold">{{ trip.driver.user.get_full_name|default:trip.driver.user.username }}</div>
-                                    <div class="text-primary small"><i class="bi bi-telephone-fill me-1"></i>{{ trip.driver.phone_number }}</div>
+                                    <div class="fw-bold">
+                                        {{ trip.driver.user.get_full_name|default:trip.driver.user.username }}
+                                    </div>
+                                    <div class="text-primary small">
+                                        <i class="bi bi-envelope-fill me-1"></i>
+                                        {{ trip.driver.user.email }}
+                                    </div>
                                 </td>
-                                <td><span class="fw-medium">{{ trip.origin }}</span> <i class="bi bi-arrow-right text-muted mx-2"></i> <span class="fw-medium">{{ trip.destination }}</span></td>
+
+                                <!-- Route -->
                                 <td>
-                                   {% if trip.status == 'SCHEDULED' or trip.status == 'Scheduled' %}
-                                        <!-- Yellow pill for Scheduled -->
+                                    <span class="fw-medium">{{ trip.origin }}</span>
+                                    <i class="bi bi-arrow-right text-muted mx-2"></i>
+                                    <span class="fw-medium">{{ trip.destination }}</span>
+                                </td>
+
+                                <!-- Trip Lifecycle Status -->
+                                <td>
+                                    {% if trip.status == 'SCHEDULED' %}
                                         <span class="status-pill bg-warning text-dark px-2 py-1 rounded fw-medium">
-                                            <i class="bi bi-clock-fill me-1"></i> {{ trip.get_status_display }}
+                                            <i class="bi bi-clock-fill me-1"></i>
+                                            {{ trip.get_status_display }}
+                                        </span>
+                                    {% elif trip.status == 'ACTIVE' %}
+                                        <span class="status-pill status-transit">
+                                            <i class="bi bi-geo-alt-fill me-1"></i>
+                                            {{ trip.get_status_display }}
                                         </span>
                                     {% else %}
-                                        <!-- Your original pill for Active/Transit -->
-                                        <span class="status-pill status-transit">
-                                            <i class="bi bi-geo-alt-fill"></i> {{ trip.get_status_display }}
+                                        <span class="text-muted small">
+                                            {{ trip.get_status_display }}
                                         </span>
                                     {% endif %}
                                 </td>
-                                <td class="text-end text-muted small fw-medium">{{ trip.created_at|timesince }} ago</td>
-                                <td class="text-end fw-semibold text-success align-middle">
-                                ₹{{ trip.freight_revenue|default:"0" }}
+
+                                <!-- Driver Dispatch Response -->
+                                <td>
+                                    {% if trip.dispatch_status == 'PENDING' %}
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                            <i class="bi bi-hourglass-split me-1"></i>
+                                            Awaiting Response
+                                        </span>
+
+                                    {% elif trip.dispatch_status == 'ACCEPTED' %}
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">
+                                            <i class="bi bi-check-circle-fill me-1"></i>
+                                            Accepted
+                                        </span>
+
+                                    {% elif trip.dispatch_status == 'REJECTED' %}
+                                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+                                            <i class="bi bi-x-circle-fill me-1"></i>
+                                            Rejected
+                                        </span>
+                                    {% endif %}
                                 </td>
 
+                                <!-- Actual Driver Acceptance Time -->
+                                <td class="text-end small">
+                                    {% if trip.dispatch_status == 'ACCEPTED' %}
+                                        {% if trip.accepted_at %}
+                                            <div class="fw-semibold text-dark">
+                                                {{ trip.accepted_at|date:"d M Y" }}
+                                            </div>
+                                            <div class="text-muted">
+                                                {{ trip.accepted_at|date:"h:i A" }}
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">
+                                                Timestamp unavailable
+                                            </span>
+                                        {% endif %}
+
+                                    {% elif trip.dispatch_status == 'REJECTED' %}
+                                        <span class="text-muted">Not accepted</span>
+
+                                    {% else %}
+                                        <span class="text-muted">Not yet accepted</span>
+                                    {% endif %}
+                                </td>
+
+                                <!-- Freight Revenue -->
+                                <td class="text-end fw-semibold text-success align-middle">
+                                    ₹{{ trip.freight_revenue|default:"0" }}
+                                </td>
                             </tr>
+
                             {% empty %}
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-5">No active trips currently on the highway. Use 'Assign New Load' to dispatch.</td>
+                                <td colspan="7" class="text-center text-muted py-5">
+                                    No active trips currently on the highway.
+                                    Use 'Assign New Load' to dispatch.
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
                     </table>
+
                 </div>
             </div>
 

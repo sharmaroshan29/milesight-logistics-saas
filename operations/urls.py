@@ -19,7 +19,8 @@ urlpatterns = [
     path('terms/', TemplateView.as_view(template_name='terms.html'), name='terms'),
     path('contact/', views.contact_us_view, name='contact_us'),
     path('trip/<int:trip_id>/accept/', views.accept_dispatch, name='accept_dispatch'),
-    path('trip/<int:trip_id>/details/', views.trip_expense_detail, name='trip_expense_detail')
+    path('trip/<int:trip_id>/details/', views.trip_expense_detail, name='trip_expense_detail'),
+    path('trip/<int:trip_id>/reject/', views.reject_dispatch, name='reject_dispatch'),
     
 ]
 

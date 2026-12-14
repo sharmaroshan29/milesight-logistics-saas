@@ -215,12 +215,13 @@
                                 <th>Assigned Driver</th>
                                 <th>Current Route</th>
                                 <th>Live Status</th>
+                                <th>Driver Status</th>
                                 <th class="text-end">Dispatched</th>
                                 <th scope="col" class="text-end">Freight Revenue</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {% for trip in active_trips %}
+                            {% for trip in active_trips %}z
                             <tr>
                                 <td>
                                     <div class="fw-bold text-dark">{{ trip.vehicle.registration_number }}</div>
@@ -232,17 +233,40 @@
                                 </td>
                                 <td><span class="fw-medium">{{ trip.origin }}</span> <i class="bi bi-arrow-right text-muted mx-2"></i> <span class="fw-medium">{{ trip.destination }}</span></td>
                                 <td>
-                                   {% if trip.status == 'SCHEDULED' or trip.status == 'Scheduled' %}
-                                        <!-- Yellow pill for Scheduled -->
+                                   <!-- Trip Lifecycle Status -->
+                                    {% if trip.status == 'SCHEDULED' %}
                                         <span class="status-pill bg-warning text-dark px-2 py-1 rounded fw-medium">
-                                            <i class="bi bi-clock-fill me-1"></i> {{ trip.get_status_display }}
+                                            <i class="bi bi-clock-fill me-1"></i>
+                                            {{ trip.get_status_display }}
                                         </span>
-                                    {% else %}
-                                        <!-- Your original pill for Active/Transit -->
+                                    {% elif trip.status == 'ACTIVE' %}
                                         <span class="status-pill status-transit">
-                                            <i class="bi bi-geo-alt-fill"></i> {{ trip.get_status_display }}
+                                            <i class="bi bi-geo-alt-fill me-1"></i>
+                                            {{ trip.get_status_display }}
                                         </span>
                                     {% endif %}
+
+                                    <!-- Driver Dispatch Response -->
+                                    <div class="mt-2">
+                                        {% if trip.dispatch_status == 'PENDING' %}
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                                <i class="bi bi-hourglass-split me-1"></i>
+                                                Awaiting Response
+                                            </span>
+
+                                        {% elif trip.dispatch_status == 'ACCEPTED' %}
+                                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle">
+                                                <i class="bi bi-check-circle-fill me-1"></i>
+                                                Accepted
+                                            </span>
+
+                                        {% elif trip.dispatch_status == 'REJECTED' %}
+                                            <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis border border-danger-subtle">
+                                                <i class="bi bi-x-circle-fill me-1"></i>
+                                                Rejected
+                                            </span>
+                                        {% endif %}
+                                    </div>  
                                 </td>
                                 <td class="text-end text-muted small fw-medium">{{ trip.created_at|timesince }} ago</td>
                                 <td class="text-end fw-semibold text-success align-middle">
@@ -252,7 +276,7 @@
                             </tr>
                             {% empty %}
                             <tr>
-                                <td colspan="5" class="text-center text-muted py-5">No active trips currently on the highway. Use 'Assign New Load' to dispatch.</td>
+                                <td colspan="7" class="text-center text-muted py-5">No active trips currently on the highway. Use 'Assign New Load' to dispatch.</td>
                             </tr>
                             {% endfor %}
                         </tbody>

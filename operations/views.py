@@ -69,8 +69,16 @@ def manager_dashboard(request):
     active_vehicles = Vehicle.objects.filter(status__in=['IN_TRANSIT', 'ACTIVE', 'In Transit', 'Active'], manager=request.user).count()
 
     # READ: Fetch only this manager's active trips
-    active_trips = Trip.objects.filter(manager=request.user).exclude(status__iexact='completed').order_by('-created_at')
-
+    # active_trips = Trip.objects.filter(manager=request.user).exclude(status__iexact='completed').order_by('-created_at')
+    active_trips = Trip.objects.filter(
+        manager=request.user
+    ).exclude(
+        status__iexact='completed'
+    ).select_related(
+        'vehicle',
+        'driver__user'
+    ).order_by('-created_at')
+    
     context = {
         # 3. Apply the helper function to format large numbers for the UI
         'net_margin': format_currency(net_margin),
@@ -357,7 +365,14 @@ def accept_dispatch(request, trip_id):
 
         trip.dispatch_status = 'ACCEPTED'
         trip.status = 'ACTIVE'
-        trip.save(update_fields=['dispatch_status', 'status', 'updated_at'])
+        trip.accepted_at = timezone.now()
+
+        trip.save(update_fields=[
+            'dispatch_status',
+            'status',
+            'accepted_at',
+            'updated_at'
+        ])
 
         trip.vehicle.status = 'IN_TRANSIT'
         trip.vehicle.save(update_fields=['status'])

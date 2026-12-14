@@ -51,6 +51,14 @@ class Trip(models.Model):
         ('ACTIVE', 'Active'),
         ('COMPLETED', 'Completed')
     )
+
+
+    DISPATCH_STATUS_CHOICES = (
+        ('PENDING', 'Pending Response'),
+        ('ACCEPTED', 'Accepted'),
+        ('REJECTED', 'Rejected'),
+    )
+
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT)
     driver = models.ForeignKey(DriverProfile, on_delete=models.PROTECT)
 
@@ -63,6 +71,7 @@ class Trip(models.Model):
     end_odometer =models.PositiveBigIntegerField(null=True, blank=True)
 
     status =models.CharField(max_length=15, choices=STATUS_CHOICES, default='SCHEDULED')
+    dispatch_status =models.CharField(max_length=10, choices=DISPATCH_STATUS_CHOICES, default='PENDING')
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

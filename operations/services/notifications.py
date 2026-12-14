@@ -1,8 +1,11 @@
 
+import json
 import logging
+import os
+import urllib.request
+import urllib.error
 
 from django.conf import settings
-from django.core.mail import send_mail
 
 
 logger = logging.getLogger(__name__)
@@ -10,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 def send_trip_assignment_email(trip, login_url):
     """
-    Notify the assigned driver about a newly scheduled trip.
+    Send a trip assignment notification through Brevo.
     """
 
     driver = trip.driver.user
@@ -20,7 +23,13 @@ def send_trip_assignment_email(trip, login_url):
             "Cannot send trip assignment email: Driver %s has no email.",
             driver.username
         )
-        return 0
+        return False
+
+    api_key = os.environ.get("BREVO_API_KEY")
+
+    if not api_key:
+        logger.error("BREVO_API_KEY is not configured.")
+        return False
 
     driver_name = driver.get_full_name() or driver.username
 
@@ -54,10 +63,46 @@ Regards,
 Milesight Logistics Team
 """
 
-    return send_mail(
-        subject=subject,
-        message=message,
-        from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[driver.email],
-        fail_silently=False
+    payload = {
+        "sender": {
+            "name": "Milesight Logistics",
+            "email": settings.DEFAULT_FROM_EMAIL
+        },
+        "to": [
+            {
+                "email": driver.email,
+                "name": driver_name
+            }
+        ],
+        "subject": subject,
+        "textContent": message
+    }
+
+    request = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json"
+        },
+        method="POST"
     )
+
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            logger.info("Trip assignment email accepted by Brevo.")
+            return bool(result.get("messageId"))
+
+    except urllib.error.HTTPError as error:
+        logger.error(
+            "Brevo API error: %s - %s",
+            error.code,
+            error.read().decode("utf-8", errors="replace")
+        )
+        return False
+
+    except Exception:
+        logger.exception("Failed to send trip assignment email.")
+        return False

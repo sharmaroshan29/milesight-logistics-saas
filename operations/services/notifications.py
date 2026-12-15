@@ -4,6 +4,7 @@ import logging
 import os
 import urllib.request
 import urllib.error
+import textwrap
 
 from django.conf import settings
 
@@ -33,35 +34,29 @@ def send_trip_assignment_email(trip, login_url):
 
     driver_name = driver.get_full_name() or driver.username
 
-    subject = f"New Trip Assigned - {trip.vehicle.registration_number}"
+    subject = f"New Trip Assigned for - {trip.vehicle.registration_number}"
+    message = textwrap.dedent(f"""
+    Hello {driver_name},
 
-    message = f"""
-Hello {driver_name},
+    A new trip has been assigned to you by your fleet manager.
 
-A new trip has been assigned to you by your fleet manager.
+    TRIP DETAILS
+    Vehicle: {trip.vehicle.registration_number}
+    Origin: {trip.origin}
+    Destination: {trip.destination}
+    Current Status: {trip.get_status_display()}
 
-TRIP DETAILS
---------------------------------
-Vehicle: {trip.vehicle.registration_number}
-Origin: {trip.origin}
-Destination: {trip.destination}
-Freight Revenue: Rs. {trip.freight_revenue}
-Current Status: {trip.get_status_display()}
+    WHAT NEXT?
+    Please log in to your Milesight Logistics account
+    to review the trip details and accept or reject the dispatch.
 
-WHAT NEXT?
---------------------------------
-Please log in to your Milesight Logistics account
-to review the trip details and accept or reject
-the dispatch.
+    Login here: {login_url}
 
-Login here:
-{login_url}
+    Please do not reply to this automated email.
 
-Please do not reply to this automated email.
-
-Regards,
-Milesight Logistics Team
-"""
+    Regards,
+    Milesight Logistics Team
+""").strip()
 
     payload = {
         "sender": {
